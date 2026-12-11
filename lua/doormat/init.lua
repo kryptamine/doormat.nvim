@@ -244,13 +244,12 @@ local function append_menu(lines, list, width, marks)
 	end
 end
 
--- The Neovim version, and the startup time when lazy.nvim has measured it
+-- The Neovim version, and the startup time once the first UI has attached
 local function footer()
 	local v = vim.version()
 	local parts = { ("v%d.%d.%d"):format(v.major, v.minor, v.patch) }
-	local ok, lazy = pcall(require, "lazy")
-	local ms = ok and lazy.stats().startuptime or 0
-	if ms > 0 then
+	local ms = vim.g.doormat_startuptime
+	if ms then
 		parts[#parts + 1] = ("%.0f ms"):format(ms)
 	end
 	return table.concat(parts, "  ·  ")
@@ -352,8 +351,15 @@ function M.open()
 	end
 	local group = vim.api.nvim_create_augroup("doormat_render", { clear = true })
 	vim.api.nvim_create_autocmd({ "VimResized", "WinResized" }, { group = group, callback = rerender })
-	-- lazy.nvim measures startup on UIEnter, after the doormat is first drawn
-	vim.api.nvim_create_autocmd("User", { group = group, pattern = "LazyVimStarted", once = true, callback = rerender })
+	-- UIEnter comes after the doormat is first drawn; scheduled, so the startup
+	-- time is recorded before the redraw reads it
+	vim.api.nvim_create_autocmd("UIEnter", {
+		group = group,
+		once = true,
+		callback = function()
+			vim.schedule(rerender)
+		end,
+	})
 
 	for _, item in ipairs(list) do
 		vim.keymap.set("n", item.key, item.action, { buffer = buf, nowait = true, desc = item.label })

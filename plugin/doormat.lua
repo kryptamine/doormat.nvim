@@ -12,6 +12,19 @@ vim.api.nvim_create_autocmd("StdinReadPre", {
 	end,
 })
 
+-- Startup time is the CPU time spent up to the first UI, measured here so it
+-- needs no plugin manager
+vim.api.nvim_create_autocmd("UIEnter", {
+	group = group,
+	once = true,
+	callback = function()
+		local ru = vim.uv.getrusage()
+		local sec = ru.utime.sec + ru.stime.sec
+		local usec = ru.utime.usec + ru.stime.usec
+		vim.g.doormat_startuptime = sec * 1e3 + usec / 1e3
+	end,
+})
+
 -- Only for a bare `nvim`: no file arguments, nothing piped in, and nothing
 -- already loaded into the first buffer.
 vim.api.nvim_create_autocmd("VimEnter", {
