@@ -25,6 +25,15 @@ for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, -1, 0, -1, { details = 
 	end
 end
 
+-- The startup time shows up once a UI attaches, which headless never does
+vim.api.nvim_exec_autocmds("UIEnter", {})
+local timed = vim.wait(100, function()
+	return table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n"):find(" ms", 1, true) ~= nil
+end)
+if not timed then
+	fail("startup time not drawn after UIEnter")
+end
+
 -- The cursor is hidden on the doormat and comes back anywhere else
 local guicursor = vim.o.guicursor
 if not guicursor:find("DoormatCursor", 1, true) then
